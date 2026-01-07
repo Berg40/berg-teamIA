@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Muay Thai Berg Team IA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#ff4500">
+    <script>
+        if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js');
+        }
+
+
+    </script>
+
+</head>
+<body class="min-h-screen bg-gradient-to-br from-orange-500 via-red-600 to-black text-white">
+    <!-- Header Premium -->
+    <header class="bg-black/80 backdrop-blur-md sticky top-0 z-50 shadow-2xl">
+        <div class="max-w-6xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-12 h-12 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-2xl shadow-lg flex items-center justify-center">
+                        <i class="fas fa-fist-raised text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold bg-gradient-to-r from-yellow-400 to-orange-500 bg-clip-text text-transparent">Muay Thai Berg Team IA</h1>
+                        <p class="text-xs opacity-75">Mestre: Berg Andrade</p>
+                    </div>
+                </div>
+                <div id="status" class="px-4 py-2 bg-green-500/20 border border-green-500/50 rounded-full text-sm font-medium">Conectado</div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-6 py-8">
+        <!-- API Key Setup -->
+        <div id="setup" class="bg-white/10 backdrop-blur-xl rounded-3xl p-8 border border-white/20 mb-8 shadow-2xl">
+            <h2 class="text-2xl font-bold mb-4 flex items-center"><i class="fas fa-key mr-3"></i>Configurar DeepSeek</h2>
+            <div class="flex gap-3">
+                <input type="password" id="api-key" placeholder="sk- sua_deepseek_key" class="flex-1 px-6 py-4 bg-white/20 border border-white/30 rounded-2xl backdrop-blur-md focus:outline-none focus:ring-4 focus:ring-orange-500/50 text-lg placeholder-white/70">
+                <button onclick="saveKey()" class="px-8 py-4 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-lg font-bold rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">Conectar</button>
+            </div>
+        </div>
+
+        <!-- Chat Container -->
+        <div id="chat-container" class="hidden">
+            <div id="chat" class="h-[600px] bg-black/30 backdrop-blur-2xl rounded-3xl border-4 border-white/20 shadow-3xl overflow-hidden flex flex-col">
+                <!-- Messages -->
+                <div id="messages" class="flex-1 overflow-y-auto p-8 space-y-4 scrollbar-thin scrollbar-thumb-orange-500 scrollbar-track-black/50"></div>
+                
+                <!-- Typing indicator -->
+                <div id="typing" class="hidden px-8 py-4 bg-white/10 border-t border-white/20">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-3 h-3 bg-orange-400 rounded-full animate-bounce"></div>
+                        <div class="w-3 h-3 bg-orange-400 rounded-full animate-bounce" style="animation-delay: 0.1s;"></div>
+                        <div class="w-3 h-3 bg-orange-400 rounded-full animate-bounce" style="animation-delay: 0.2s;"></div>
+                        <span class="text-orange-200">Muay Thai Berg digitando...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input -->
+            <div class="flex gap-3 mt-8">
+                <input type="text" id="input" placeholder="Qual técnica Muay Thai quer aprender? Ex: 'clinch treino'..." 
+                       class="flex-1 px-6 py-5 bg-white/20 border-2 border-white/30 rounded-3xl backdrop-blur-xl focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/30 text-xl placeholder-white/70 font-medium">
+                <button onclick="ask()" class="w-16 h-16 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 rounded-3xl shadow-2xl hover:shadow-3xl transition-all duration-300 flex items-center justify-center text-2xl hover:scale-110">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let apiKey = localStorage.getItem('deepseek_key') || '';
+        const messagesEl = document.getElementById('messages');
+        const statusEl = document.getElementById('status');
+        const setupEl = document.getElementById('setup');
+        const chatEl = document.getElementById('chat-container');
+        const typingEl = document.getElementById('typing');
+
+        // Auto-load
+        if(apiKey) {
+            document.getElementById('api-key').value = apiKey;
+            connect();
+        }
+
+        function saveKey() {
+            apiKey = document.getElementById('api-key').value.trim();
+            if(apiKey) {
+                localStorage.setItem('deepseek_key', apiKey);
+                connect();
+            }
+        }
+
+        async function connect() {
+            statusEl.textContent = 'Conectando DeepSeek...';
+            statusEl.className = 'px-4 py-2 bg-blue-500/20 border border-blue-500/50 rounded-full text-sm font-medium';
+            
+            try {
+                const res = await fetch('https://api.deepseek.com/v1/chat/completions', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ model: 'deepseek-chat', messages: [{role:'user', content:'OK'}], max_tokens: 1 })
+                });
+                if(res.ok) {
+                    statusEl.textContent = '✅ Conectado';
+                    statusEl.className = 'px-4 py-2 bg-green-500/20 border border-green-500/50 rounded-full text-sm font-medium';
+                    setupEl.classList.add('hidden');
+                    chatEl.classList.remove('hidden');
+                    addMessage('Berg Team', '🔥 Pergunte sobre técnicas (clinch, low kick), treinos, história ou lutadores?');
+                }
+            } catch(e) {
+                statusEl.textContent = '❌ Key inválida';
+                statusEl.className = 'px-4 py-2 bg-red-500/20 border border-red-500/50 rounded-full text-sm font-medium';
+            }
+        }
+
+        async function ask() {
+            const input = document.getElementById('input');
+            const q = input.value.trim();
+            if(!q) return;
+
+            addMessage('Você', q);
+            input.value = '';
+            typingEl.classList.remove('hidden');
+            statusEl.textContent = 'Pensando...';
+
+            try {
+                const res = await fetch('https://api.deepseek.com/v1/chat/completions', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        model: 'deepseek-chat',
+                        messages: [
+                            { role: 'system', content: 'Muay Thai expert. DIRETO, CONCISO. Só responda o perguntado.' },
+                            { role: 'user', content: q }
+                        ],
+                        temperature: 0.3,
+                        max_tokens: 800
+                    })
+                });
+                const data = await res.json();
+                typingEl.classList.add('hidden');
+                addMessage('Berg Team', data.choices[0].message.content);
+                statusEl.textContent = '✅ Pronto!';
+            } catch(e) {
+                typingEl.classList.add('hidden');
+                addMessage('Erro', 'Falha API');
+            }
+        }
+
+        function addMessage(sender, text, isUser = false) {
+            const div = document.createElement('div');
+            div.className = `p-4 rounded-2xl ${isUser ? 'bg-blue-500 ml-auto max-w-lg' : 'bg-white/10 max-w-lg'}`;
+            div.innerHTML = `<div class="font-semibold mb-2">${sender}</div>${text}`;
+            messagesEl.appendChild(div);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
+    </script>
+</body>
+</html>
