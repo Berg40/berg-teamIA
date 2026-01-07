@@ -58,14 +58,23 @@
     </main>
 
     <script>
-        // SUA OPENROUTER KEY AQUI (openrouter.ai/keys)
-        const API_KEY = 'sk-f4e543d49b3e40c89bcdd6200f0cbada';  // sk-or-v1-...
-        const API_URL = 'https://openrouter.ai/api/v1/chat/completions';
-        
-        const statusEl = document.getElementById('status');
-        const messagesEl = document.getElementById('messages');
-        const typingEl = document.getElementById('typing');
-        const inputEl = document.getElementById('input');
+        // COLE SUA KEY AQUI (sk-or-v1-...)
+            const API_KEY = 'sk-f4e543d49b3e40c89bcdd6200f0cbada';  
+            const API_URL = 'https://openrouter.ai/api/v1/chat/completions';
+            
+            // ... (manhã variáveis/status/messages/typing/input iguais ao anterior)
+            
+            const statusEl = document.getElementById('status');
+            const messagesEl = document.getElementById('messages');
+            const typingEl = document.getElementById('typing');
+            const inputEl = document.getElementById('input');
+
+            // DEBUG: Mostra key usada
+            console.log('🔑 Key usada:', API_KEY ? API_KEY.slice(0,10)+'...' : '❌ NENHUMA');
+            if (!API_KEY || API_KEY === 'sk-f4e543d49b3e40c89bcdd6200f0cbada') {
+                statusEl.textContent = '❌ CONFIGURE KEY';
+                addMessage('Setup', '1. openrouter.ai/keys → Copy sk-or-v1-...\n2. Cole em const API_KEY = "sk-or-v1-..."\n3. Salve/Refresh', false);
+            }
 
         // Adiciona mensagem
         function addMessage(sender, text, isUser = false) {
@@ -80,74 +89,74 @@
 
         // IA responde
         async function ask() {
-            const question = inputEl.value.trim();
-            if (!question) return;
+        const question = inputEl.value.trim();
+        if (!question) return;
+        
+        addMessage('', question, true);
+        inputEl.value = '';
+        typingEl.classList.remove('hidden');
+        
+        console.log('🚀 Enviando:', question);  // DEBUG
+        
+        try {
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_KEY}`,
+                    'Content-Type': 'application/json',
+                    'X-Title': 'Muay-Thai-Berg-Team'  // OpenRouter requer
+                },
+                body: JSON.stringify({
+                    model: 'deepseek/deepseek-chat',
+                    messages: [
+                        { role: 'system', content: 'Mestre Berg Muay Thai. Respostas curtas PT-BR.' },
+                        { role: 'user', content: question }
+                    ],
+                    max_tokens: 300
+                })
+            });
             
-            addMessage('', question, true);
-            inputEl.value = '';
-            typingEl.classList.remove('hidden');
-            messagesEl.scrollTop = messagesEl.scrollHeight;
+            console.log('📡 Response status:', response.status);  // DEBUG
+            console.log('📡 Headers:', [...response.headers.entries()]);  // DEBUG
             
-            try {
-                const response = await fetch(API_URL, {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${API_KEY}`,
-                        'Content-Type': 'application/json',
-                        'X-Title': 'Muay-Thai-Berg-Team-IA'  // Obrigatório OpenRouter
-                    },
-                    body: JSON.stringify({
-                        model: 'deepseek/deepseek-chat',  // DeepSeek via OpenRouter
-                        messages: [
-                            { role: 'system', content: 'Você é Mestre Berg, especialista Muay Thai. Responda CURTO, prático, em português brasileiro. Use termos técnicos + dicas treino. Ex: "Clinch: joelhada + cotovelo. Treino: 5x3min sombra." Sem enrolação.' },
-                            { role: 'user', content: question }
-                        ],
-                        max_tokens: 400,
-                        temperature: 0.2
-                    })
-                });
-                
-                if (!response.ok) {
-                    const err = await response.json();
-                    throw new Error(err.detail || `Erro ${response.status}`);
-                }
-                
-                const data = await response.json();
-                const answer = data.choices[0].message.content.trim();
-                
-                typingEl.classList.add('hidden');
-                addMessage('', answer);
-                
-            } catch (e) {
-                typingEl.classList.add('hidden');
-                addMessage('Erro', `Falha: ${e.message}. F12 console. Key OpenRouter?`, false);
-                console.error('API Error:', e);
-            }
+            const data = await response.json();
+            console.log('📄 Full response:', data);  // DEBUG completo
+            
+            if (!response.ok) throw new Error(`HTTP ${response.status}: ${data.detail || data.error?.message || 'Desconhecido'}`);
+            
+            const answer = data.choices[0].message.content;
+            typingEl.classList.add('hidden');
+            addMessage('', answer);
+            
+        } catch (e) {
+            typingEl.classList.add('hidden');
+            console.error('💥 ERRO COMPLETO:', e);  // DEBUG full
+            addMessage('Erro', `Falha: ${e.message}\nF12→Console para detalhes. Key sk-or-v1- correta?`, false);
         }
+    }
 
-        // Events
-        inputEl.addEventListener('keypress', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(); } });
-        inputEl.focus();
+    // Events iguais
+    inputEl.addEventListener('keypress', e => e.key === 'Enter' && ask());
+    inputEl.focus();
 
-        // Testa conexão inicial (opcional)
-        window.addEventListener('load', async () => {
-            if (!API_KEY || API_KEY === 'sk-f4e543d49b3e40c89bcdd6200f0cbada') {
-                statusEl.textContent = '❌ Key necessária';
-                statusEl.className = 'px-3 py-1 bg-red-500/20 border border-red-500/50 rounded-full text-xs font-medium';
-                addMessage('Setup', 'Cole sua key OpenRouter em API_KEY = "sk-or-..." no código.', false);
-                return;
-            }
-            statusEl.textContent = 'Testando...';
-            // Test rápido silencioso
+    // Test auto
+    setTimeout(async () => {
+        if (API_KEY && API_KEY !== 'sk-f4e543d49b3e40c89bcdd6200f0cbada') {
+            statusEl.textContent = '🧪 Teste rápido...';
             try {
-                const testRes = await fetch(API_URL, {
+                const test = await fetch(API_URL, {
                     method: 'POST',
-                    headers: { 'Authorization': `Bearer ${API_KEY}`, 'Content-Type': 'application/json', 'X-Title': 'Muay-Thai-Test' },
+                    headers: { 'Authorization': `Bearer ${API_KEY}`, 'Content-Type': 'application/json', 'X-Title': 'MuayThaiTest' },
                     body: JSON.stringify({ model: 'deepseek/deepseek-chat', messages: [{role:'user',content:'oi'}], max_tokens: 1 })
                 });
-                if (testRes.ok) statusEl.textContent = '✅ Online';
-            } catch(e) { console.warn('Test falhou:', e); }
-        });
+                console.log('✅ Test status:', test.status, await test.json());
+                if (test.ok) statusEl.textContent = '✅ ONLINE';
+            } catch(e) { 
+                console.error('Test falhou:', e);
+                statusEl.textContent = '❌ Key inválida';
+            }
+        }
+    }, 1000);
     </script>
 </body>
 </html>
